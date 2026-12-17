@@ -4,8 +4,9 @@ Foto (izquierda: Yosvany, derecha: Yoesdany) con zoom suave, resaltado del
 primo que habla, subtítulos con el texto de la presentación y la grabación
 original como audio.
 
-Los tiempos son estimaciones a partir de las pausas de la grabación:
-Yoesdany 0,0–22,8 s · Yosvany 22,8 s–fin (indicado por la persona usuaria).
+Los tiempos son estimaciones a partir de las pausas de la grabación.
+Reparto indicado por la persona usuaria:
+Yoesdany 0–22,8 s y 55 s–final · Yosvany 22,8–55 s.
 """
 import math
 import subprocess
@@ -44,19 +45,21 @@ S = {
 }
 
 # Tramos por persona: (inicio, fin, [frases])
+SWITCH_1 = 22.8   # Yoesdany -> Yosvany
+SWITCH_2 = 55.16  # Yosvany -> Yoesdany (pausa 54,65–55,67 s)
+
 SPANS = [
-    ("Yoesdany", 0.46, 22.8, [1, 2, 3]),
-    ("Yosvany", 22.8, SPEECH_END, [4, 5, 6]),
+    ("Yoesdany", 0.46, SWITCH_1, [1, 2, 3]),
+    ("Yosvany", SWITCH_1, SWITCH_2, [4, 5]),
+    ("Yoesdany", SWITCH_2, SPEECH_END, [6]),
 ]
 
 
 def boundary(t_prop, lo, hi):
-    """Ajusta un corte a la pausa más cercana (si está a <1,5 s); si no, usa el reparto por caracteres."""
-    mids = [(a + b) / 2 for a, b in GAPS if lo < (a + b) / 2 < hi]
+    """Corta en la pausa más larga a ±3 s del reparto por caracteres; si no hay pausa, usa ese reparto."""
+    mids = [((a + b) / 2, b - a) for a, b in GAPS if lo < (a + b) / 2 < hi and abs((a + b) / 2 - t_prop) <= 3]
     if mids:
-        best = min(mids, key=lambda m: abs(m - t_prop))
-        if abs(best - t_prop) < 1.5:
-            return best
+        return max(mids, key=lambda m: m[1])[0]
     return t_prop
 
 
@@ -160,7 +163,9 @@ def main():
 
         # Quién habla → resaltado (transición de 0,5 s)
         # a: 1 cuando habla Yosvany (izquierda), 0 cuando habla Yoesdany (derecha)
-        a = min(1.0, max(0.0, (t - 22.55) / 0.5))
+        up = min(1.0, max(0.0, (t - 22.55) / 0.5))              # Yoesdany -> Yosvany
+        down = min(1.0, max(0.0, (t - (SWITCH_2 - 0.26)) / 0.5))  # Yosvany -> Yoesdany
+        a = up * (1.0 - down)
         w = a * gL + (1 - a) * gR
         bright = 0.38 + 0.62 * w
         frame = frame * bright[None, :, None]
