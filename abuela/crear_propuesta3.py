@@ -83,6 +83,9 @@ SLIDES = [
      "sepas que aquí estamos nosotras para cuidarte como tú nos cuidaste. Si hoy "
      "te toca olvidar, nosotras recordaremos por ti. Si hoy te toca sentir miedo, "
      "te sostendremos la mano."),
+    ("foto", "Si hoy te toca olvidar, nosotras recordaremos por ti.",
+     "19.jpeg",
+     "Si hoy te toca olvidar, nosotras recordaremos por ti. Si hoy te toca sentir miedo, te sostendremos la mano."),
     ("foto", "Tu amor quedó grabado en nosotras para siempre.",
      "10.jpeg",
      "Porque tu amor nunca se borra: quedó grabado en nosotras para siempre."),
@@ -92,10 +95,12 @@ SLIDES = [
      "bueno que hay en ella nació de tus manos. Yo, Yunaisy, tu nieta, te digo "
      "que eres mi raíz y mi refugio, y que llevaré tu amor conmigo siempre."),
     ("foto", "Bianka y Valeria llevan un pedacito de tu ternura, de tu fuerza y de tu sonrisa.",
-     "11.jpeg",
+     "15.jpeg",
      "Y Bianka y Valeria, tus bisnietas, te dicen que en cada una de ellas vive un pedacito de tu ternura, de tu fuerza y de tu sonrisa."),
     ("collage", None, None,
-     "Hoy celebramos tu vida, Manuela. Celebramos tus ochenta y nueve años y el privilegio inmenso de tenerte."),
+     "Hoy celebramos tu vida, Manuela."),
+    ("collage2", None, None,
+     "Celebramos tus ochenta y nueve años y el privilegio inmenso de tenerte."),
     ("cierre", "Feliz cumpleaños, mi abuela hermosa",
      "Que Dios te bendiga siempre y que nunca te falte amor, salud ni compañía, "
      "porque si tú estás bien, nuestro mundo está en paz. Te amamos con el alma, hoy y siempre.",
@@ -104,7 +109,7 @@ SLIDES = [
      "mundo está en paz. Te amamos con el alma, hoy y siempre. Con todo nuestro "
      "amor, Julia, Yunaisy, Bianka y Valeria."),
 ]
-GRUPOS = [(0, 1, 2), (3, 4), (5, 6), (7, 8), (9, 10), (11, 12)]  # diapositivas por parte de audio
+GRUPOS = [(0, 1, 2), (3, 4), (5, 6), (7, 8, 9), (10, 11), (12, 13, 14)]  # diapositivas por parte de audio
 FAMILIA = [("Manuela", "la abuela · hoy celebramos tus 89 años"),
            ("Julia", "su hija"),
            ("Yunaisy", "su nieta"),
@@ -361,7 +366,7 @@ def marco(d):
 
 
 def pie(d, numero):
-    texto_centrado(d, W / 2, H - 82, [f"Manuela · 89 años   —   {numero} / 13"],
+    texto_centrado(d, W / 2, H - 82, [f"Manuela · 89 años   —   {numero} / 15"],
                    ImageFont.truetype(FONT_SANS, 22), (150, 118, 84))
 
 
@@ -431,7 +436,7 @@ VOCES = [
     ("Bianka y Valeria · tus bisnietas",
      "En cada una de ellas vive un pedacito de tu ternura, de tu fuerza y de tu sonrisa."),
 ]
-COLLAGE_FOTOS = ["1.jpeg", "2.jpeg", "4.jpeg", "6.jpeg", "7.jpeg", "9.jpeg", "14.jpeg"]
+COLLAGE_FOTOS = ["1.jpeg", "2.jpeg", "4.jpeg", "6.jpeg", "7.jpeg", "9.jpeg", "11.jpeg"]
 
 
 def foto_centro(nombre, recortar_abajo=0.0):
@@ -549,6 +554,36 @@ def slide_cierre_foto():
                    ImageFont.truetype(FONT_SERIF_B, 32), (255, 226, 170), shadow=True)
     return img
 
+
+def slide_collage2():
+    """Segundo collage: fotos 16, 18, 20 y 14 en celdas grandes."""
+    img = Image.new("RGB", (W, H), (253, 248, 238))
+    d = ImageDraw.Draw(img)
+    texto_centrado(d, W / 2, 20, ["Y cada día, tu amor nos reúne"],
+                   ImageFont.truetype(FONT_SERIF_B, 38), (94, 64, 40))
+    archivos = [("16.jpeg", (0.5, 0.38)), ("18.jpeg", (0.5, 0.15)),
+                ("20.jpeg", (0.5, 0.30)), ("14.jpeg", (0.5, 0.42)),
+                ("21.jpeg", (0.5, 0.35)), ("22.jpeg", (0.5, 0.18)),
+                ("23.jpeg", (0.5, 0.18))]
+    margen, gap, top = 22, 12, 84
+    cw = (W - 2 * margen - 3 * gap) // 4
+    ch = (H - top - 20 - gap) // 2
+    for k, (nombre, cent) in enumerate(archivos):
+        foto = Image.open(FOTOS_DIR / nombre).convert("RGB")
+        celda = ImageOps.fit(foto, (cw, ch), Image.LANCZOS, centering=cent)
+        x = margen + (k % 4) * (cw + gap)
+        y = top + (k // 4) * (ch + gap)
+        img.paste(celda, (x, y))
+    x = margen + 3 * (cw + gap)
+    y = top + (ch + gap)
+    d.rounded_rectangle((x, y, x + cw, y + ch), radius=16, fill=(250, 238, 220), outline=(196, 162, 104), width=3)
+    texto_centrado(d, x + cw // 2, y + ch // 2 - 52, ["♥"],
+                   ImageFont.truetype(FONT_SERIF, 44), (178, 106, 90))
+    texto_centrado(d, x + cw // 2, y + ch // 2 + 4, ["89 años", "de amor"],
+                   ImageFont.truetype(FONT_SERIF_B, 36), (94, 64, 40), line_h=46)
+    img.save(TMP / "collage2.jpg", quality=90)
+    return img
+
 def render_slides(paisaje, suave):
     imgs = []
     for i, (tipo, titulo, cuerpo, _n) in enumerate(SLIDES):
@@ -562,6 +597,8 @@ def render_slides(paisaje, suave):
             img = slide_voces(suave, i + 1)
         elif tipo == "collage":
             img = slide_collage()
+        elif tipo == "collage2":
+            img = slide_collage2()
         else:
             img = slide_texto(suave, cuerpo, i + 1)
         p = TMP / f"slide_{i+1}.png"
@@ -616,6 +653,8 @@ def crear_pptx(paisaje, suave, tiempos_slides):
         slide.shapes.add_picture(str(fondo), 0, 0, prs.slide_width, prs.slide_height)
         if tipo == "collage":
             slide.shapes.add_picture(str(TMP / "collage.jpg"), 0, 0, prs.slide_width, prs.slide_height)
+        if tipo == "collage2":
+            slide.shapes.add_picture(str(TMP / "collage2.jpg"), 0, 0, prs.slide_width, prs.slide_height)
         if tipo == "foto":
             _im = Image.open(FOTOS_DIR / cuerpo)
             _h = 6.05
@@ -631,7 +670,7 @@ def crear_pptx(paisaje, suave, tiempos_slides):
                           "Manuela, con su hija Julia, con su nieta Yunaisy, y las cuatro "
                           "generaciones con Bianka y Valeria.")
         slide.notes_slide.notes_text_frame.text = (
-            f"Diapositiva {i+1} de 13. En el video aparece a los {mm} "
+            f"Diapositiva {i+1} de 15. En el video aparece a los {mm} "
             f"(dura aprox. {fin-ini:.0f} s). {nota_extra} "
             "Para presentar solo el PowerPoint: inserta UNA sola vez el archivo "
             "'Para_Manuela_89_Propuesta3_Audio_con_Musica.mp3' en la diapositiva 1 "
@@ -660,7 +699,7 @@ def crear_pptx(paisaje, suave, tiempos_slides):
                 par(tf, relacion, 16, DORADO, italic=True, espacio=12)
                 primera = False
             tf2 = caja(slide, 1.2, 6.85, 10.93, 0.4)
-            par(tf2, f"Manuela · 89 años   —   {i+1} / 13", 12, DORADO, primera=True, espacio=0)
+            par(tf2, f"Manuela · 89 años   —   {i+1} / 15", 12, DORADO, primera=True, espacio=0)
         elif tipo == "foto":
             tf = caja(slide, 1.7, 6.55, 9.93, 0.75, anchor=MSO_ANCHOR.MIDDLE)
             par(tf, titulo, 20, TEXTO, italic=True, primera=True, espacio=0)
@@ -675,15 +714,15 @@ def crear_pptx(paisaje, suave, tiempos_slides):
                 par(tf, _frase, 19, TEXTO, espacio=18)
                 _primera = False
             tf2 = caja(slide, 1.2, 6.85, 10.93, 0.4)
-            par(tf2, f"Manuela · 89 años   —   {i+1} / 13", 12, DORADO, primera=True, espacio=0)
-        elif tipo == "collage":
+            par(tf2, f"Manuela · 89 años   —   {i+1} / 15", 12, DORADO, primera=True, espacio=0)
+        elif tipo in ("collage", "collage2"):
             pass  # el collage ya llena la diapositiva
         else:
             tf = caja(slide, 1.9, 1.5, 9.53, 4.6, anchor=MSO_ANCHOR.MIDDLE)
             par(tf, "♥", 22, RGBColor(0xB2, 0x6A, 0x5A), primera=True, espacio=18)
             par(tf, cuerpo, 27, TEXTO)
             tf2 = caja(slide, 1.2, 6.85, 10.93, 0.4)
-            par(tf2, f"Manuela · 89 años   —   {i+1} / 13", 12, DORADO, primera=True, espacio=0)
+            par(tf2, f"Manuela · 89 años   —   {i+1} / 15", 12, DORADO, primera=True, espacio=0)
 
     out = BASE / "Para_Manuela_89_Propuesta3.pptx"
     prs.save(str(out))
